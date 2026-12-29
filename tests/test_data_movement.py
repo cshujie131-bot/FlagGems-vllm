@@ -184,3 +184,23 @@ def test_attention_head_padding(tokens, heads, dim, padded):
 def test_attention_head_padding_rejects_reduction():
     with pytest.raises(ValueError):
         gems.pad_attention_heads(torch.ones(3, 4, 7, device=DEVICE), 3)
+
+
+@pytest.mark.parametrize("dtype", [torch.bfloat16, torch.float32])
+@pytest.mark.parametrize("width,stride", [(512, 1792), (5120, 5120)])
+def test_metax_copy_unseen_extent_graph(dtype, width, stride):
+    from flaggems_vllm import runtime
+
+    if runtime.device.vendor_name != "metax":
+        pytest.skip("MetaX tuning key")
+    warm = torch.randn(257, stride, device=DEVICE, dtype=torch.bfloat16)[:, :width]
+    gems.contiguous_copy(warm, dtype)
+    storage = torch.randn(288, stride, device=DEVICE, dtype=torch.bfloat16)
+    value = storage[1:288, :width]
+    graph = torch.cuda.CUDAGraph()
+    with torch.cuda.graph(graph):
+        actual = gems.contiguous_copy(value, dtype)
+    for _ in range(2):
+        storage.normal_()
+        graph.replay()
+        torch.testing.assert_close(actual, value.to(dtype), rtol=0, atol=0)

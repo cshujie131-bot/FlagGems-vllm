@@ -11,8 +11,12 @@ from flaggems_vllm.ops.concat_mla_q import concat_mla_q
 from flaggems_vllm.utils import libentry, libtuner
 
 
+def _large_fill_key(size):
+    return triton.cdiv(size, 1 << 20) if size >= 1 << 20 else -size
+
+
 @libentry()
-@libtuner(configs=runtime.get_tuned_config("glm_data_copy"), key=["N"])
+@libtuner(configs=runtime.get_tuned_config("glm_data_copy"), key=["TUNE_N"])
 @triton.jit
 def _copy_kernel(
     X,
@@ -20,6 +24,7 @@ def _copy_kernel(
     N: tl.constexpr,
     SHAPE: tl.constexpr,
     STRIDES: tl.constexpr,
+    TUNE_N: tl.constexpr,
     BLOCK: tl.constexpr,
 ):
     i = tl.program_id(0) * BLOCK + tl.arange(0, BLOCK)
@@ -38,14 +43,37 @@ def contiguous_copy(x, dtype=None):
         return x
     out = torch.empty(x.shape, dtype=dtype, device=x.device)
     if x.numel():
+        n = x.numel()
+        tuning_extent = n
+        if (
+            runtime.device.vendor_name == "metax"
+            and x.ndim == 2
+            and x.stride(1) == 1
+            and x.stride(0) >= x.shape[1]
+            and x.dtype == torch.bfloat16
+            and dtype in (torch.bfloat16, torch.float32)
+        ):
+            tuning_extent = triton.next_power_of_2(n)
+        elif (
+            runtime.device.vendor_name == "metax"
+            and n >= 1 << 20
+            and x.is_contiguous()
+            and x.dtype == torch.bfloat16
+            and dtype == torch.float32
+        ):
+            tuning_extent = -triton.cdiv(n, 1 << 20)
         _copy_kernel[lambda m: (triton.cdiv(x.numel(), m["BLOCK"]),)](
-            x, out, x.numel(), tuple(x.shape), tuple(x.stride())
+            x, out, n, tuple(x.shape), tuple(x.stride()), tuning_extent
         )
     return out
 
 
 @libentry()
-@libtuner(configs=runtime.get_tuned_config("glm_data_copy"), key=["N"])
+@libtuner(
+    configs=runtime.get_tuned_config("glm_data_copy"),
+    key=["N"],
+    strategy=_large_fill_key if runtime.device.vendor_name == "metax" else "default",
+)
 @triton.jit
 def _fill_kernel(Y, N: tl.constexpr, VALUE: tl.constexpr, BLOCK: tl.constexpr):
     i = tl.program_id(0) * BLOCK + tl.arange(0, BLOCK)
