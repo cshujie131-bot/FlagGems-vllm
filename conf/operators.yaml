@@ -1305,6 +1305,17 @@ ops:
     stages:
       - beta: '5.0'
       - stable: '5.3'
+  - id: pack_decode_router_fields
+    description: Pack local decode activations, logits, token IDs and optional scales for AllGather.
+    for:
+      - pack_decode_router_fields
+    labels:
+      - fused
+      - vLLM
+    kind:
+      - NeuralNetwork
+    stages:
+      - alpha: '5.4'
   - id: pack_seq_triton
     description: Pack variable-length token sequences into a padded batched tensor.
     for:
@@ -1672,6 +1683,17 @@ ops:
       - NeuralNetwork
     stages:
       - alpha: '5.3'
+  - id: unpack_decode_router_fields
+    description: Recover all gathered fields in rank order with no type conversion.
+    for:
+      - unpack_decode_router_fields
+    labels:
+      - fused
+      - vLLM
+    kind:
+      - NeuralNetwork
+    stages:
+      - alpha: '5.4'
   - id: unpack_seq_triton
     description: Unpack a packed sequence tensor back to its original variable-length
       form.

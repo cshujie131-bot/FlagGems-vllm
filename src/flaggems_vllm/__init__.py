@@ -35,6 +35,15 @@ registrar = Register
 current_work_registrar = None
 runtime.replace_customized_ops(globals())
 
+if vendor_name == "metax":
+    from flaggems_vllm.runtime.backend._metax.ops.decode_router_packet import (
+        pack_fields as pack_decode_router_fields,
+    )
+    from flaggems_vllm.runtime.backend._metax.ops.decode_router_packet import (
+        unpack_fields as unpack_decode_router_fields,
+    )
+
+
 try:
     __version__ = _metadata_version("flaggems_vllm")
 except PackageNotFoundError:
@@ -279,3 +288,9 @@ __all__ = [
     "all_registered_ops",
     "all_registered_keys",
 ]
+
+if vendor_name == "metax":
+    __all__ += [
+        "pack_decode_router_fields",
+        "unpack_decode_router_fields",
+    ]
