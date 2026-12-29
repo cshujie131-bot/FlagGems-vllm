@@ -621,6 +621,17 @@ ops:
       - NeuralNetwork
     stages:
       - beta: '5.3'
+  - id: fused_experts_w4a8
+    description: Apply packed W4A8 experts with per-channel weight scales and dynamic activations.
+    for:
+      - fused_experts_w4a8
+    labels:
+      - fused
+      - vLLM
+    kind:
+      - NeuralNetwork
+    stages:
+      - alpha: '5.4'
   - id: fused_indexer_q_rope_quant
     description: |
       Applies RoPE to sparse indexer Q, quantizes it to FP8 or MXFP4, and folds

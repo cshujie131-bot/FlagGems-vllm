@@ -221,6 +221,7 @@ from flaggems_vllm.ops.engram import (
     engram_ngram_hash,
 )
 from flaggems_vllm.ops.fp32_router_gemm import fp32_router_gemm
+from flaggems_vllm.ops.fused_experts_w4a8 import fused_experts_w4a8
 from flaggems_vllm.ops.fused_minimax_m3_qknorm_rope_kv_insert import (
     fused_minimax_m3_qknorm_rope_kv_insert,
 )
@@ -311,6 +312,7 @@ __all__ = [
     "fused_allreduce_rms_norm",
     "fused_deepseek_v4_qnorm_rope_kv_rope_quant_insert",
     "fused_experts_impl",
+    "fused_experts_w4a8",
     "fused_indexer_q_rope_quant",
     "fused_inv_rope_fp8_quant",
     "fused_marlin_moe",
