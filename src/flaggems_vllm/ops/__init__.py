@@ -212,6 +212,8 @@ from flaggems_vllm.ops.data_movement import (
     scatter_state_rows,
     zero_state_rows,
 )
+from flaggems_vllm.ops.deepseek_v41_compress_norm import deepseek_v41_compress_norm
+from flaggems_vllm.ops.deepseek_v41_indexer_k_store import deepseek_v41_indexer_k_store
 from flaggems_vllm.ops.engram import (
     engram_embedding_int8,
     engram_gated_add,
@@ -279,6 +281,8 @@ __all__ = [
     "cp_gather_indexer_k_quant_cache",
     "cross_entropy_loss",
     "cutlass_scaled_mm",
+    "deepseek_v41_compress_norm",
+    "deepseek_v41_indexer_k_store",
     "dequantize_and_gather_k_cache",
     "dgeglu",
     "dispatch_fused_moe_kernel",

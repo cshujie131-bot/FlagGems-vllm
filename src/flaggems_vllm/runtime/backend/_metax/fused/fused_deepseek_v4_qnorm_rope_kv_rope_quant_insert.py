@@ -21,9 +21,13 @@ Below 512 tokens this dispatches to the generic kernel, which launches cheaper
 where TPP=8 would mask off most of every program. Output is bit-identical.
 """
 
+import logging
+
 import torch
 import triton
 import triton.language as tl
+
+logger = logging.getLogger(__name__)
 
 # Measured on MetaX C550; see module docstring.
 _TILED_MIN_TOKENS = 512
@@ -45,6 +49,7 @@ def _tiled_kernel(
     num_heads: tl.constexpr,
     kv_block_stride,
     num_tokens_insert,
+    APPLY_Q_NORM: tl.constexpr,
     TPP: tl.constexpr,  # tokens per program
 ):
     HEAD_DIM: tl.constexpr = 512
@@ -82,27 +87,27 @@ def _tiled_kernel(
     )
 
     if not is_kv:
-        # ── Q: per-head RMSNorm (no weight) + GPT-J RoPE, in place ──
+        # ── Q: optional per-head RMSNorm + GPT-J RoPE, in place ──
         q_base = q + (tok * num_heads + slot_idx) * HEAD_DIM  # [TPP]
-        q_blk = tl.load(
-            q_base[:, None] + off[None, :], mask=tok_ok[:, None], other=0.0
-        ).to(tl.float32)
-        variance = tl.sum(q_blk * q_blk, axis=1) / HEAD_DIM  # [TPP]
-        rsqrt = tl.rsqrt(variance + eps)
-        q_blk = q_blk * rsqrt[:, None]
-        tl.store(
-            q_base[:, None] + off[None, :],
-            q_blk.to(tl.bfloat16),
-            mask=tok_ok[:, None] & (off[None, :] < NOPE_DIM),
-        )
-        rope = (
-            tl.load(
-                q_base[:, None] + NOPE_DIM + off_rope[None, :],
-                mask=tok_ok[:, None],
-                other=0.0,
+        if APPLY_Q_NORM:
+            q_blk = tl.load(
+                q_base[:, None] + off[None, :], mask=tok_ok[:, None], other=0.0
             ).to(tl.float32)
-            * rsqrt[:, None]
-        )
+            variance = tl.sum(q_blk * q_blk, axis=1) / HEAD_DIM
+            rsqrt = tl.rsqrt(variance + eps)
+            q_blk = q_blk * rsqrt[:, None]
+            tl.store(
+                q_base[:, None] + off[None, :],
+                q_blk.to(tl.bfloat16),
+                mask=tok_ok[:, None] & (off[None, :] < NOPE_DIM),
+            )
+        rope = tl.load(
+            q_base[:, None] + NOPE_DIM + off_rope[None, :],
+            mask=tok_ok[:, None],
+            other=0.0,
+        ).to(tl.float32)
+        if APPLY_Q_NORM:
+            rope = rope * rsqrt[:, None]
     else:
         kv_base = kv + tok * HEAD_DIM
         rope = tl.load(
@@ -180,13 +185,17 @@ def fused_deepseek_v4_qnorm_rope_kv_rope_quant_insert(
     cos_sin_cache: torch.Tensor,
     eps: float,
     cache_block_size: int,
+    apply_q_norm: bool = True,
 ):
     """See the generic implementation for the layout contract."""
+    logger.debug("GEMS_METAX FUSED_DEEPSEEK_V4_QNORM_ROPE_KV_ROPE_QUANT_INSERT")
+    if not isinstance(apply_q_norm, bool):
+        raise TypeError("apply_q_norm must be a bool")
     assert q.is_contiguous() and kv.is_contiguous()
     num_tokens, num_heads, head_dims = q.shape
 
-    if num_tokens < _TILED_MIN_TOKENS:
-        # Small shapes are launch-bound; the narrower generic kernel wins.
+    if num_tokens < _TILED_MIN_TOKENS or (not apply_q_norm and num_heads == 0):
+        # Small batches and V4.1 KV-only inserts favor the generic schedule.
         from flaggems_vllm.ops.fused_deepseek_v4_qnorm_rope_kv_rope_quant_insert import (
             fused_deepseek_v4_qnorm_rope_kv_rope_quant_insert as _generic,
         )
@@ -200,6 +209,7 @@ def fused_deepseek_v4_qnorm_rope_kv_rope_quant_insert(
             cos_sin_cache,
             eps,
             cache_block_size,
+            apply_q_norm=apply_q_norm,
         )
 
     assert head_dims == 512
@@ -229,6 +239,7 @@ def fused_deepseek_v4_qnorm_rope_kv_rope_quant_insert(
         num_heads,
         k_cache.stride(0),
         num_tokens_insert,
+        APPLY_Q_NORM=apply_q_norm,
         TPP=_TPP,
         num_warps=_NUM_WARPS,
         num_stages=2,

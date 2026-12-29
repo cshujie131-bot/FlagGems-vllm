@@ -31,6 +31,7 @@ def fused_qnorm_rope_kv_insert_kernel(
     num_heads: tl.constexpr,
     kv_block_stride,
     num_tokens_insert: tl.constexpr,
+    APPLY_Q_NORM: tl.constexpr,
 ):
     HEAD_DIM: tl.constexpr = 512
     NOPE_DIM: tl.constexpr = 448
@@ -59,18 +60,14 @@ def fused_qnorm_rope_kv_insert_kernel(
     offset_half_rope = tl.arange(0, HALF_ROPE_DIM)
     offset_quant = tl.arange(0, QUANT_BLOCK)
     if not is_kv:
-        # load q
-        q_blk = tl.load(q_base + offset).to(tl.float32)  # [NOPE_DIM]
-        q_blk_rope = tl.load(q_base + NOPE_DIM + offset_rope).to(
-            tl.float32
-        )  # [ROPE_DIM]
-        # RMSNorm with no weight
-        variance = tl.sum(q_blk * q_blk) / HEAD_DIM
-        rsqrt = tl.rsqrt(variance + eps)
-        q_blk = q_blk * rsqrt
-        # store q nope
-        tl.store(q_base + offset, q_blk.to(tl.bfloat16), mask=mask_nope)  # [NOPE_DIM]
-        qkv_blk_rope = q_blk_rope * rsqrt
+        qkv_blk_rope = tl.load(q_base + NOPE_DIM + offset_rope).to(tl.float32)
+        if APPLY_Q_NORM:
+            q_blk = tl.load(q_base + offset).to(tl.float32)
+            variance = tl.sum(q_blk * q_blk) / HEAD_DIM
+            rsqrt = tl.rsqrt(variance + eps)
+            q_blk = q_blk * rsqrt
+            tl.store(q_base + offset, q_blk.to(tl.bfloat16), mask=mask_nope)
+            qkv_blk_rope = qkv_blk_rope * rsqrt
     else:
         # load kv rope
         qkv_blk_rope = tl.load(kv_base + NOPE_DIM + offset_rope).to(
@@ -295,9 +292,10 @@ def fused_deepseek_v4_qnorm_rope_kv_rope_quant_insert(
     cos_sin_cache: torch.Tensor,
     eps: float,
     cache_block_size: int,
+    apply_q_norm: bool = True,
 ):
     """
-    Horizontally-fused DeepseekV4-MLA: per-head RMSNorm + GPT-J RoPE for Q, and
+    Horizontally-fused DeepseekV4-MLA: optional per-head RMSNorm + GPT-J RoPE for Q, and
     GPT-J RoPE + UE8M0 FP8 quant + paged cache insert for KV, all in one kernel
     launch.
     K Cache block layout (block_size=64 tokens):
@@ -316,7 +314,10 @@ def fused_deepseek_v4_qnorm_rope_kv_rope_quant_insert(
         cos_sin_cache: [max_pos, 64], fp32
         eps: used in RMSNorm
         cache_block_size: tokens per paged-cache block
+        apply_q_norm: normalize Q for V4; False preserves V4.1 Q magnitudes
     """
+    if not isinstance(apply_q_norm, bool):
+        raise TypeError("apply_q_norm must be a bool")
     assert q.is_contiguous() and kv.is_contiguous()
     num_tokens, num_heads, head_dims = q.shape
     assert head_dims == 512
@@ -332,6 +333,8 @@ def fused_deepseek_v4_qnorm_rope_kv_rope_quant_insert(
     assert cos_sin_cache.dim() == 2 and cos_sin_cache.shape[1] == 64
     assert cos_sin_cache.dtype == torch.float32
 
+    if num_tokens == 0:
+        return
     grid = num_tokens * (num_heads + 1)
     fused_qnorm_rope_kv_insert_kernel[(grid,)](
         q,
@@ -346,6 +349,7 @@ def fused_deepseek_v4_qnorm_rope_kv_rope_quant_insert(
         num_heads,
         k_cache.stride(0),
         num_tokens_insert,
+        APPLY_Q_NORM=apply_q_norm,
         num_warps=1,
         num_stages=2,
     )

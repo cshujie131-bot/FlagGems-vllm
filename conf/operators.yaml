@@ -312,6 +312,17 @@ ops:
       - LinearAlg
     stages:
       - beta: '5.0'
+  - id: deepseek_v41_compress_norm
+    description: Normalize closed groups of one or two positions and preserve each open group in its ring.
+    for:
+      - deepseek_v41_compress_norm
+    labels:
+      - fused
+      - vLLM
+    kind:
+      - NeuralNetwork
+    stages:
+      - alpha: '5.4'
   - id: dequantize_and_gather_k_cache
     description: |
       Dequantizes FP8 K-cache entries and gathers them into a BF16 tensor for DeepSeekV4 attention.
