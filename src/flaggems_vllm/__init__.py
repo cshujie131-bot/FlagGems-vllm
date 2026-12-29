@@ -45,6 +45,9 @@ if vendor_name == "metax":
     from flaggems_vllm.runtime.backend._metax.ops.shared_expert_sum import (
         shared_expert_sum,
     )
+    from flaggems_vllm.runtime.backend._metax.ops.v41_original_topk import (
+        persistent_topk as v41_original_persistent_topk,
+    )
 
 
 try:
@@ -76,6 +79,8 @@ _LIBRARY_ONLY_OPS = frozenset(
         "engram_embedding_int8",
         "engram_gated_add",
         "deepseek_v41_compress_norm",
+        "deepseek_v41_select_candidate_blocks",
+        "deepseek_v41_apply_candidate_mask",
         "deepseek_v41_indexer_k_store",
         "mhc_pre_delayed",
         "mhc_collapse",
@@ -280,6 +285,8 @@ __all__ = [
     "engram_embedding_int8",
     "engram_gated_add",
     "deepseek_v41_compress_norm",
+    "deepseek_v41_select_candidate_blocks",
+    "deepseek_v41_apply_candidate_mask",
     "deepseek_v41_indexer_k_store",
     "mhc_pre_delayed",
     "mhc_collapse",
@@ -297,4 +304,5 @@ if vendor_name == "metax":
         "pack_decode_router_fields",
         "unpack_decode_router_fields",
         "shared_expert_sum",
+        "v41_original_persistent_topk",
     ]

@@ -2519,6 +2519,8 @@ def persistent_topk(
     workspace: torch.Tensor,
     k: int = 512,
     max_seq_len: int | None = None,
+    *,
+    stable: bool = False,
 ) -> None:
     """vLLM-compatible persistent topk decode.
 
@@ -2532,6 +2534,10 @@ def persistent_topk(
         k:       number of top elements to select. Must be 512/1024/2048.
         max_seq_len: global max seq_len across all rows.
     """
+    if stable:
+        from .deepseek_v41_candidates import _stable_persistent_topk
+
+        return _stable_persistent_topk(logits, lengths, output, k, max_seq_len)
     assert logits.is_cuda, "persistent_topk: logits must be CUDA tensor"
     assert lengths.is_cuda, "persistent_topk: lengths must be CUDA tensor"
     assert output.is_cuda, "persistent_topk: output must be CUDA tensor"

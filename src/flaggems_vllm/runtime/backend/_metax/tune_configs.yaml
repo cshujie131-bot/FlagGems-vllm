@@ -220,6 +220,16 @@ engram_gated_add: [{"META": {}, "num_warps": 4, "num_stages": 1}, {"META": {}, "
 
 deepseek_v41_compress_norm: [{"META": {}, "num_warps": 4, "num_stages": 1}, {"META": {}, "num_warps": 8, "num_stages": 1}]
 
+deepseek_v41_candidate_scores: [{"META": {"TILE": 128}, "num_warps": 4, "num_stages": 1}]
+
+deepseek_v41_candidate_store: [{"META": {"TILE": 256}, "num_warps": 4, "num_stages": 1}]
+
+deepseek_v41_candidate_flags: [{"META": {}, "num_warps": 4, "num_stages": 1}]
+
+deepseek_v41_candidate_mask: [{"META": {"TILE": 1024}, "num_warps": 4, "num_stages": 1}]
+
+deepseek_v41_candidate_packed: [{"META": {}, "num_warps": 8, "num_stages": 1}, {"META": {}, "num_warps": 16, "num_stages": 1}]
+
 mhc_pre_delayed_coeff: [{"META": {}, "num_warps": 4, "num_stages": 1}, {"META": {}, "num_warps": 8, "num_stages": 1}]
 
 mhc_pre_delayed_collapse: [{"META": {"BLOCK": 512}, "num_warps": 4, "num_stages": 1}, {"META": {"BLOCK": 1024}, "num_warps": 4, "num_stages": 1}, {"META": {"BLOCK": 1024}, "num_warps": 8, "num_stages": 1}]
