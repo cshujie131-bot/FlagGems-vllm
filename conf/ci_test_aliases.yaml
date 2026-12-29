@@ -44,5 +44,6 @@ gdn_w8a16: test_gdn_w8a16_int8
 engram_ngram_hash: test_engram_hash
 repack_int4_n_to_k: test_quantized_weight_formats
 e8m0_scale_to_bf16: test_quantized_weight_formats
+shared_expert_sum: test_metax_shared_expert_sum
 pack_decode_router_fields: test_decode_router_packet
 unpack_decode_router_fields: test_decode_router_packet

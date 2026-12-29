@@ -1445,6 +1445,17 @@ ops:
     stages:
       - stable: '4.1'
     cpp: '4.0'
+  - id: shared_expert_sum
+    description: Combine TP8 shared expert partials in the owner-specific BF16 reduction order.
+    for:
+      - shared_expert_sum
+    labels:
+      - fused
+      - vLLM
+    kind:
+      - NeuralNetwork
+    stages:
+      - alpha: '5.4'
   - id: silu_and_mul
     description: A custom operator in vLLM as activation function for SwiGLU.
     for:
