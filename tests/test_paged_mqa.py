@@ -60,6 +60,7 @@ def reference(case):
 
 
 @pytest.mark.parametrize("page_size,padding", [(32, 0), (32, 256), (64, 0), (64, 256)])
+@pytest.mark.paged_mqa_logits
 def test_page_stride_eager_and_changing_graph_inputs(page_size, padding):
     case = make_case(page_size, padding)
     for length in (0, 1, page_size - 1, page_size, page_size + 1, 2049):

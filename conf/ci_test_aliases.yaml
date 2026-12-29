@@ -47,4 +47,5 @@ e8m0_scale_to_bf16: test_quantized_weight_formats
 shared_expert_sum: test_metax_shared_expert_sum
 pack_decode_router_fields: test_decode_router_packet
 unpack_decode_router_fields: test_decode_router_packet
+paged_mqa_logits: test_paged_mqa
 deepseek_v41_apply_candidate_mask: test_deepseek_v41_candidates

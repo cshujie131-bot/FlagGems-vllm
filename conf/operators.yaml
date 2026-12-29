@@ -1339,6 +1339,21 @@ ops:
       - NeuralNetwork
     stages:
       - beta: '5.3'
+  - id: paged_mqa_logits
+    description: |
+      Compute weighted ReLU logits from FP8 index queries and interleaved paged
+      FP8 keys with per-token scales. C550 uses exact native BF16 conversion;
+      other targets retain their existing native-FP8 or software-decoder path.
+    for:
+      - paged_mqa_logits
+    labels:
+      - fused
+      - vLLM
+      - KernelGen
+    kind:
+      - NeuralNetwork
+    stages:
+      - alpha: '5.4'
   - id: paged_scatter_triton
     description: |
       Scatters token rows into paged caches by slot index in a single kernel,

@@ -45,6 +45,9 @@ if vendor_name == "metax":
     from flaggems_vllm.runtime.backend._metax.ops.shared_expert_sum import (
         shared_expert_sum,
     )
+    from flaggems_vllm.runtime.backend._metax.ops.v41_original_score import (
+        paged_mqa_logits as v41_original_paged_mqa_logits,
+    )
     from flaggems_vllm.runtime.backend._metax.ops.v41_original_topk import (
         persistent_topk as v41_original_persistent_topk,
     )
@@ -304,5 +307,6 @@ if vendor_name == "metax":
         "pack_decode_router_fields",
         "unpack_decode_router_fields",
         "shared_expert_sum",
+        "v41_original_paged_mqa_logits",
         "v41_original_persistent_topk",
     ]

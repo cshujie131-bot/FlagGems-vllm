@@ -249,6 +249,7 @@ from flaggems_vllm.ops.mhc_with_norm import (
     mhc_pre_with_norm,
     mhc_rms_norm,
 )
+from flaggems_vllm.ops.paged_mqa import paged_mqa_logits
 from flaggems_vllm.ops.quantized_weight_formats import (
     e8m0_scale_to_bf16,
     repack_int4_n_to_k,
@@ -378,6 +379,7 @@ __all__ = [
     "outplace_fused_experts",
     "pack_seq_triton",
     "pad_attention_heads",
+    "paged_mqa_logits",
     "parallel_nsa",
     "parallel_nsa_compression",
     "per_token_group_quant_fp8",
