@@ -632,6 +632,17 @@ ops:
       - NeuralNetwork
     stages:
       - alpha: '5.4'
+  - id: fused_experts_w4a8_grouped
+    description: MetaX eager local W4A8 expert chain using continuous grouped GEMMs and caller-supplied CPU counts.
+    for:
+      - fused_experts
+    labels:
+      - fused
+      - quantization
+    kind:
+      - LinearAlgebra
+    stages:
+      - alpha: '5.4'
   - id: fused_indexer_q_rope_quant
     description: |
       Applies RoPE to sparse indexer Q, quantizes it to FP8 or MXFP4, and folds
