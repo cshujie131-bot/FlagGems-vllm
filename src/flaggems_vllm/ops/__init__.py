@@ -255,6 +255,7 @@ from flaggems_vllm.ops.quantized_weight_formats import (
     e8m0_scale_to_bf16,
     repack_int4_n_to_k,
 )
+from flaggems_vllm.ops.rank_row_transpose import rank_row_transpose, zero_rank_row_tail
 from flaggems_vllm.ops.topk_sigmoid import topk_sigmoid
 from flaggems_vllm.ops.vit_attention import (
     vision_flash_attn_varlen,
@@ -411,6 +412,7 @@ __all__ = [
     "qwen4_vendor_compress_qsa_groups",
     "qwen4_vendor_qsa_mqa_paged",
     "qwen4_vendor_store_qsa_rows",
+    "rank_row_transpose",
     "recurrent_kda",
     "reglu",
     "repack_int4_n_to_k",
@@ -448,6 +450,7 @@ __all__ = [
     "weight_norm",
     "weight_norm_interface",
     "weight_norm_interface_backward",
+    "zero_rank_row_tail",
     "zero_state_rows",
 ]
 

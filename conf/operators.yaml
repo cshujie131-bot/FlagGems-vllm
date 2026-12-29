@@ -1400,6 +1400,17 @@ ops:
       - NeuralNetwork
     stages:
       - beta: '5.3'
+  - id: rank_row_transpose
+    description: Swap row and rank axes in distributed attention packets without changing payload bits.
+    for:
+      - rank_row_transpose
+    labels:
+      - fused
+      - vLLM
+    kind:
+      - NeuralNetwork
+    stages:
+      - alpha: '5.4'
   - id: reglu
     description: |
       Rectified Gated Linear Unit is a variant of GLU that uses ReLU instead of the sigmoid function for gating.
@@ -1811,3 +1822,14 @@ ops:
       - NeuralNetwork
     stages:
       - stable: '3.0'
+  - id: zero_rank_row_tail
+    description: Clear only unused rows in a rank-major exchange packet.
+    for:
+      - zero_rank_row_tail
+    labels:
+      - fused
+      - vLLM
+    kind:
+      - NeuralNetwork
+    stages:
+      - alpha: '5.4'
