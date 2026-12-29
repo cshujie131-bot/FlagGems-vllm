@@ -236,6 +236,7 @@ from flaggems_vllm.ops.kpool import (
     kpool_decode_update_and_maybe_write_cache_batched,
     kpool_seed_tail_cache,
 )
+from flaggems_vllm.ops.mhc_pre_delayed import mhc_collapse, mhc_pre_delayed
 from flaggems_vllm.ops.mhc_with_norm import (
     mhc_fused_post_pre_with_norm,
     mhc_pre_with_norm,
@@ -344,9 +345,11 @@ __all__ = [
     "kpool_seed_tail_cache",
     "mhc_bwd",
     "mhc_bwd_ref",
+    "mhc_collapse",
     "mhc_fused_post_pre_with_norm",
     "mhc_post",
     "mhc_pre",
+    "mhc_pre_delayed",
     "mhc_pre_with_norm",
     "mhc_rms_norm",
     "minimax_m3_sparse_attn",

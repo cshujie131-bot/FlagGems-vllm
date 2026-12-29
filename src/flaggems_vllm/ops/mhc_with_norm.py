@@ -13,9 +13,10 @@ from flaggems_vllm.utils import libentry, libtuner
 @libentry()
 @libtuner(configs=runtime.get_tuned_config("mhc_rms_norm"), key=["D"])
 @triton.jit
-def _norm_kernel(X, W, Y, D: tl.constexpr, EPS: tl.constexpr, BLOCK: tl.constexpr):
+def _norm_kernel(X, W, Y, D: tl.constexpr, EPS: tl.constexpr):
     row = tl.program_id(0)
-    d = tl.arange(0, BLOCK)
+    extent: tl.constexpr = triton.next_power_of_2(D)
+    d = tl.arange(0, extent)
     value = tl.load(X + row * D + d, d < D, other=0).to(tl.float32)
     weight = tl.load(W + d, d < D, other=0).to(tl.float32)
     result = value * tl.rsqrt(tl.sum(value * value, 0) / D + EPS) * weight
@@ -40,7 +41,6 @@ def mhc_rms_norm(layer_input, norm_weight, norm_eps):
             out,
             dim,
             norm_eps,
-            BLOCK=triton.next_power_of_2(dim),
         )
     return out
 

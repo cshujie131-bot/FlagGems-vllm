@@ -1141,6 +1141,17 @@ ops:
       - NeuralNetwork
     stages:
       - beta: '5.3'
+  - id: mhc_pre_delayed
+    description: Project four residual streams with delayed pre-mixing and Sinkhorn normalization.
+    for:
+      - mhc_pre_delayed
+    labels:
+      - fused
+      - vLLM
+    kind:
+      - NeuralNetwork
+    stages:
+      - alpha: '5.4'
   - id: minimax_m3_sparse_attn
     description: |
       MiniMax M3 block-sparse GQA prefill attention over packed paged KV

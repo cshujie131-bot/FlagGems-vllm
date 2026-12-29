@@ -34,6 +34,7 @@ def scaled_mm_kernel(
     BLOCK_SIZE_K: tl.constexpr,
     BLOCK_SIZE_SCALE_A: tl.constexpr,
     BLOCK_SIZE_SCALE_B: tl.constexpr,
+    INPUT_PRECISION: tl.constexpr,
 ):
     pid = tl.program_id(axis=0)
 
@@ -84,13 +85,19 @@ def scaled_mm_kernel(
     for k in range(0, tl.cdiv(K, BLOCK_SIZE_K)):
         masks_k = offsets_k < K
         masks_a = masks_am[:, None] & masks_k[None, :]
-        a = tl.load(a_ptrs, mask=masks_a)
+        a = tl.load(a_ptrs, mask=masks_a, other=0)
 
         masks_b = masks_k[:, None] & masks_bn[None, :]
-        b = tl.load(b_ptrs, mask=masks_b)
+        b = tl.load(b_ptrs, mask=masks_b, other=0)
 
         # Accumulate results.
-        accumulator = tl.dot(a, b, accumulator, out_dtype=accumulator_dtype)
+        accumulator = tl.dot(
+            a,
+            b,
+            accumulator,
+            out_dtype=accumulator_dtype,
+            input_precision=INPUT_PRECISION,
+        )
 
         offsets_k += BLOCK_SIZE_K
         a_ptrs += BLOCK_SIZE_K * stride_ak
@@ -145,7 +152,14 @@ def triton_scaled_mm(
     block_size_n: int = 32,
     block_size_k: int = 32,
     use_heuristic=True,
+    input_precision: str | None = None,
 ) -> torch.Tensor:
+    if input_precision is not None and (
+        input_precision != "ieee"
+        or input.dtype != torch.float32
+        or weight.dtype != torch.float32
+    ):
+        raise NotImplementedError("Explicit IEEE precision requires FP32 operands")
     M, K = input.shape
     N = weight.shape[1]
 
@@ -172,6 +186,7 @@ def triton_scaled_mm(
 
     has_scalar = lambda x: x.shape[0] == 1 and x.shape[1] == 1
 
+    tile_shape = (block_size_m, block_size_n, block_size_k)
     if use_heuristic:
         is_small_N = N < 8192
         next_power_of_2_M = max(32, triton.next_power_of_2(M))
@@ -215,6 +230,7 @@ def triton_scaled_mm(
         BLOCK_SIZE_K=block_size_k,
         BLOCK_SIZE_SCALE_A=block_size_sa,
         BLOCK_SIZE_SCALE_B=block_size_sb,
+        INPUT_PRECISION=input_precision,
     )
 
-    return result.to(out_dtype)
+    return result

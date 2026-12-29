@@ -198,3 +198,7 @@ engram_embedding_int8: [{"META": {"BLOCK_R": 8}, "num_warps": 4, "num_stages": 1
 engram_gated_add: [{"META": {}, "num_warps": 4, "num_stages": 1}, {"META": {}, "num_warps": 8, "num_stages": 1}]
 
 deepseek_v41_compress_norm: [{"META": {}, "num_warps": 4, "num_stages": 1}, {"META": {}, "num_warps": 8, "num_stages": 1}]
+
+mhc_pre_delayed_coeff: [{"META": {}, "num_warps": 4, "num_stages": 1}, {"META": {}, "num_warps": 8, "num_stages": 1}]
+
+mhc_pre_delayed_collapse: [{"META": {"BLOCK": 512}, "num_warps": 4, "num_stages": 1}, {"META": {"BLOCK": 1024}, "num_warps": 4, "num_stages": 1}, {"META": {"BLOCK": 1024}, "num_warps": 8, "num_stages": 1}]
