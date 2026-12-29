@@ -384,6 +384,17 @@ ops:
     stages:
       - alpha: '5.0'
       - beta: '5.3'
+  - id: e8m0_scale_to_bf16
+    description: Convert finite E8M0 scale bytes to BF16 without requantization.
+    for:
+      - e8m0_scale_to_bf16
+    labels:
+      - fused
+      - vLLM
+    kind:
+      - NeuralNetwork
+    stages:
+      - alpha: '5.4'
   - id: expand_pools_and_append_tail
     description: Expand identity-mapped history pools and append an incomplete token tail.
     for:
@@ -1309,6 +1320,17 @@ ops:
     stages:
       - alpha: '4.2'
       - beta: '5.3'
+  - id: repack_int4_n_to_k
+    description: Move INT4 nibble packing from output channels to reduction groups on the host.
+    for:
+      - repack_int4_n_to_k
+    labels:
+      - fused
+      - vLLM
+    kind:
+      - NeuralNetwork
+    stages:
+      - alpha: '5.4'
   - id: reshape_and_cache
     description: Store the key/value token states into the pre-allcated kv_cache buffers
       of paged attention.

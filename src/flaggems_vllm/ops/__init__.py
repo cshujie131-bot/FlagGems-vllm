@@ -65,7 +65,6 @@ from flaggems_vllm.ops.flash_mla import flash_mla
 from flaggems_vllm.ops.flash_mla_with_kvcache_w8a8 import (
     flash_mla_with_kvcache_w8a8,
 )
-from flaggems_vllm.ops.flash_mla_with_kvcache import flash_mla_with_kvcache
 from flaggems_vllm.ops.flashmla_sparse import flash_mla_sparse_fwd
 from flaggems_vllm.ops.expand_pools_and_append_tail import expand_pools_and_append_tail
 from flaggems_vllm.ops.fp8_einsum import fp8_einsum
@@ -235,7 +234,10 @@ from flaggems_vllm.ops.mhc_with_norm import (
     mhc_pre_with_norm,
     mhc_rms_norm,
 )
-from flaggems_vllm.ops.paged_mqa import paged_mqa_logits
+from flaggems_vllm.ops.quantized_weight_formats import (
+    e8m0_scale_to_bf16,
+    repack_int4_n_to_k,
+)
 from flaggems_vllm.ops.topk_sigmoid import topk_sigmoid
 from flaggems_vllm.ops.vit_attention import (
     vision_flash_attn_varlen,
@@ -277,6 +279,7 @@ __all__ = [
     "dispatch_fused_moe_kernel",
     "dreglu",
     "dswiglu",
+    "e8m0_scale_to_bf16",
     "expand_pools_and_append_tail",
     "flash_attention_forward",
     "flash_attn_varlen_func",
@@ -284,7 +287,6 @@ __all__ = [
     "flash_attn_varlen_opt_func",
     "flash_mla",
     "flash_mla_sparse_fwd",
-    "flash_mla_with_kvcache",
     "flash_mla_with_kvcache_w8a8",
     "fp32_router_gemm",
     "fp8_einsum",
@@ -350,7 +352,6 @@ __all__ = [
     "outplace_fused_experts",
     "pack_seq_triton",
     "pad_attention_heads",
-    "paged_mqa_logits",
     "parallel_nsa",
     "parallel_nsa_compression",
     "per_token_group_quant_fp8",
@@ -382,6 +383,7 @@ __all__ = [
     "qwen4_vendor_store_qsa_rows",
     "recurrent_kda",
     "reglu",
+    "repack_int4_n_to_k",
     "reshape_and_cache",
     "reshape_and_cache_flash",
     "router_gemm",

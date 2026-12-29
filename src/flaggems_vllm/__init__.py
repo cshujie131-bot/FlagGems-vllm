@@ -56,6 +56,8 @@ for _alias, _target in _COMPAT_OP_ALIASES.items():
 # PyTorch dispatch by enable()/only_enable().
 _LIBRARY_ONLY_OPS = frozenset(
     {
+        "repack_int4_n_to_k",
+        "e8m0_scale_to_bf16",
         "grouped_gemma_rmsnorm",
         "hc_combine",
         "minimax_m3_sparse_attn",
@@ -247,6 +249,8 @@ def all_registered_keys():
 
 
 __all__ = [
+    "repack_int4_n_to_k",
+    "e8m0_scale_to_bf16",
     "SUPPORTED_FP8_DTYPE",
     "enable",
     "only_enable",
