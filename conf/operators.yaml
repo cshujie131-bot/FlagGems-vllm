@@ -439,6 +439,17 @@ ops:
       - Indexing
     stages:
       - beta: '0.3'
+  - id: expand_v41_pages
+    description: Expand packed FP8 and BF16 keys into a caller-provided buffer using a single page table.
+    for:
+      - expand_v41_pages
+    labels:
+      - fused
+      - vLLM
+    kind:
+      - NeuralNetwork
+    stages:
+      - alpha: '5.4'
   - id: flash_attention_forward
     description: Forward pass of FlashAttention computing scaled dot-product attention.
     for:

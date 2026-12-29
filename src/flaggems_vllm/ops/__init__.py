@@ -225,6 +225,7 @@ from flaggems_vllm.ops.engram import (
     engram_gated_add,
     engram_ngram_hash,
 )
+from flaggems_vllm.ops.expand_v41_pages import expand_v41_pages
 from flaggems_vllm.ops.fp32_router_gemm import fp32_router_gemm
 from flaggems_vllm.ops.fused_experts_w4a8 import fused_experts_w4a8
 from flaggems_vllm.ops.fused_experts_w4a8_grouped import fused_experts_w4a8_grouped
@@ -306,6 +307,7 @@ __all__ = [
     "engram_gated_add",
     "engram_ngram_hash",
     "expand_pools_and_append_tail",
+    "expand_v41_pages",
     "flash_attention_forward",
     "flash_attn_varlen_func",
     "flash_attn_varlen_func_w8a8_fp8",

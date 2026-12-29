@@ -76,6 +76,7 @@ _LIBRARY_ONLY_OPS = frozenset(
     {
         "rank_row_transpose",
         "zero_rank_row_tail",
+        "expand_v41_pages",
         "fused_experts_w4a8",
         "fused_experts_w4a8_grouped",
         "repack_int4_n_to_k",
@@ -283,6 +284,7 @@ def all_registered_keys():
 __all__ = [
     "rank_row_transpose",
     "zero_rank_row_tail",
+    "expand_v41_pages",
     "sqrtsoftplus_topk",
     "fused_experts_w4a8",
     "fused_experts_w4a8_grouped",
