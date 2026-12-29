@@ -65,6 +65,7 @@ _LIBRARY_ONLY_OPS = frozenset(
         "deepseek_v41_indexer_k_store",
         "mhc_pre_delayed",
         "mhc_collapse",
+        "sqrtsoftplus_topk",
         "grouped_gemma_rmsnorm",
         "hc_combine",
         "minimax_m3_sparse_attn",
@@ -256,6 +257,7 @@ def all_registered_keys():
 
 
 __all__ = [
+    "sqrtsoftplus_topk",
     "repack_int4_n_to_k",
     "e8m0_scale_to_bf16",
     "engram_ngram_hash",

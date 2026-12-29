@@ -1530,6 +1530,17 @@ ops:
     stages:
       - beta: '5.0'
       - stable: '5.3'
+  - id: sqrtsoftplus_topk
+    description: Select experts with square-root softplus scores and distinct image and text bias.
+    for:
+      - sqrtsoftplus_topk
+    labels:
+      - fused
+      - vLLM
+    kind:
+      - NeuralNetwork
+    stages:
+      - alpha: '5.4'
   - id: stage_deepseek_v4_mega_moe_inputs
     description: |
       Stages DeepSeekV4 Mega-MoE inputs by quantizing hidden states to FP8
