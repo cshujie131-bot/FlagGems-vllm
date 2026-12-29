@@ -395,6 +395,17 @@ ops:
       - NeuralNetwork
     stages:
       - alpha: '5.4'
+  - id: engram_ngram_hash
+    description: Compute N-gram row IDs from token history and per-layer hash parameters.
+    for:
+      - engram_ngram_hash
+    labels:
+      - fused
+      - vLLM
+    kind:
+      - NeuralNetwork
+    stages:
+      - alpha: '5.4'
   - id: expand_pools_and_append_tail
     description: Expand identity-mapped history pools and append an incomplete token tail.
     for:

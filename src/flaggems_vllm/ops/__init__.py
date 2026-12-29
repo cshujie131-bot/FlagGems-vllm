@@ -212,6 +212,11 @@ from flaggems_vllm.ops.data_movement import (
     scatter_state_rows,
     zero_state_rows,
 )
+from flaggems_vllm.ops.engram import (
+    engram_embedding_int8,
+    engram_gated_add,
+    engram_ngram_hash,
+)
 from flaggems_vllm.ops.fp32_router_gemm import fp32_router_gemm
 from flaggems_vllm.ops.fused_minimax_m3_qknorm_rope_kv_insert import (
     fused_minimax_m3_qknorm_rope_kv_insert,
@@ -280,6 +285,9 @@ __all__ = [
     "dreglu",
     "dswiglu",
     "e8m0_scale_to_bf16",
+    "engram_embedding_int8",
+    "engram_gated_add",
+    "engram_ngram_hash",
     "expand_pools_and_append_tail",
     "flash_attention_forward",
     "flash_attn_varlen_func",

@@ -58,6 +58,9 @@ _LIBRARY_ONLY_OPS = frozenset(
     {
         "repack_int4_n_to_k",
         "e8m0_scale_to_bf16",
+        "engram_ngram_hash",
+        "engram_embedding_int8",
+        "engram_gated_add",
         "grouped_gemma_rmsnorm",
         "hc_combine",
         "minimax_m3_sparse_attn",
@@ -251,6 +254,9 @@ def all_registered_keys():
 __all__ = [
     "repack_int4_n_to_k",
     "e8m0_scale_to_bf16",
+    "engram_ngram_hash",
+    "engram_embedding_int8",
+    "engram_gated_add",
     "SUPPORTED_FP8_DTYPE",
     "enable",
     "only_enable",
