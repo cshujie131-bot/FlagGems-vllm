@@ -185,3 +185,33 @@ def test_dynamic_scaled_int8_azp_quant_constant_row(value):
     assert torch.isfinite(ops_scale).all()
     assert torch.isfinite(ops_azp.float()).all()
     assert torch.isfinite(ops_out.float()).all()
+
+
+@pytest.mark.parametrize("shape", [(0, 5120), (0, 2, 2560)])
+@pytest.mark.parametrize("dtype", [torch.float16, torch.bfloat16, torch.float32])
+@pytest.mark.parametrize("symmetric", [True, False])
+@pytest.mark.parametrize("dynamic", [True, False])
+def test_metax_zero_rows(shape, dtype, symmetric, dynamic):
+    from flaggems_vllm import runtime
+
+    if runtime.device.vendor_name != "metax":
+        pytest.skip("MetaX zero-row metadata")
+    value = torch.empty(shape, device=device, dtype=dtype)
+    scale = None if dynamic else torch.ones(1, device=device, dtype=torch.float32)
+    azp = (
+        None
+        if dynamic or symmetric
+        else torch.zeros(1, device=device, dtype=torch.int32)
+    )
+    actual, scales, zero_points = flaggems_vllm.scaled_int8_quant(
+        value, scale, azp, symmetric
+    )
+    assert actual.shape == value.shape and actual.dtype == torch.int8
+    if dynamic:
+        assert scales.shape == (0, 1) and scales.dtype == torch.float32
+        if symmetric:
+            assert zero_points is None
+        else:
+            assert zero_points.shape == (0, 1) and zero_points.dtype == torch.int32
+    else:
+        assert scales is scale and zero_points is azp

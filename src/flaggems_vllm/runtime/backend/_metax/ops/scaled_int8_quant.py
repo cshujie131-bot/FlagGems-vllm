@@ -12,6 +12,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+import math
+
 import torch
 import triton
 import triton.language as tl
@@ -211,10 +213,21 @@ def scaled_int8_quant(input, scale, azp, symmetric):
     if input.dim() == 1:
         rows, cols = 1, input.numel()
     else:
-        rows, cols = input.shape[0], input.numel() // input.shape[0]
+        rows, cols = input.shape[0], math.prod(input.shape[1:])
 
     out = torch.empty_like(input, dtype=torch.int8)
     n_elem = input.numel()
+
+    if rows == 0:
+        if scale is not None:
+            return out, scale, azp
+        scale_out = torch.empty((0, 1), dtype=torch.float32, device=input.device)
+        azp_out = (
+            None
+            if symmetric
+            else torch.empty((0, 1), dtype=torch.int32, device=input.device)
+        )
+        return out, scale_out, azp_out
 
     dynamic = scale is None
 
