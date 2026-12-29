@@ -15,7 +15,8 @@
 """
 Triton implementation of flash_mla_with_kvcache for MLA attention.
 Supports both sparse (FP8 KV cache + topk indices) and dense (paged attention) modes.
-Only supports sm90 (Hopper) architecture.
+Portable MODEL1 sparse decoding uses vendor resource policies. The optional
+TLE path targets sm90; other layouts retain their existing restrictions.
 """
 
 import dataclasses
@@ -26,6 +27,8 @@ import torch
 import triton
 import triton.language as tl
 
+from flaggems_vllm import runtime
+from flaggems_vllm.utils import libentry, libtuner
 from flaggems_vllm.utils.triton_version_utils import has_triton_tle
 
 if has_triton_tle(3, 6, 0):
@@ -328,11 +331,21 @@ def _sparse_decode_kernel(
 # ============================================================================
 
 
-@triton.autotune(
-    configs=[
-        triton.Config({"BK": 32, "BH": 64}, num_warps=4, num_stages=1),
-        triton.Config({"BK": 32, "BH": 64}, num_warps=8, num_stages=1),
-    ],
+def _model1_head_tiles(configs, named_args, **kwargs):
+    if runtime.device.vendor_name != "metax":
+        return configs
+    warps = 2 if named_args["HQ"] == 32 else 4
+    return [
+        c
+        for c in configs
+        if c.num_warps == warps and c.kwargs["BH"] <= named_args["HQ"]
+    ]
+
+
+@libentry()
+@libtuner(
+    configs=runtime.get_tuned_config("flash_mla_sparse_model1"),
+    prune_configs_by={"early_config_prune": _model1_head_tiles},
     key=[
         "HQ",
         "TOPK",
@@ -867,15 +880,21 @@ def flash_mla_with_kvcache(
     topk_length: Optional[torch.Tensor] = None,
     extra_topk_length: Optional[torch.Tensor] = None,
     out: Optional[torch.Tensor] = None,
+    packing_block_rows: int = 8,
 ) -> Tuple[torch.Tensor, torch.Tensor]:
     """
     Triton implementation of flash_mla_with_kvcache.
     Functionally equivalent to the CUDA implementation.
 
+    packing_block_rows selects the gather tile only when the existing native
+    packed MODEL1 path is selected. Other dispatch paths keep their launches.
+
     Returns:
         out: (batch_size, seq_len_q, num_heads_q, head_dim_v)
         softmax_lse: (batch_size, num_heads_q, seq_len_q), torch.float32
     """
+    if type(packing_block_rows) is not int or packing_block_rows not in (4, 8, 16):
+        raise ValueError("packing_block_rows must be4,8 or16")
     sched_meta = tile_scheduler_metadata
     assert isinstance(sched_meta, FlashMLASchedMeta)
     assert num_splits is None
@@ -981,7 +1000,12 @@ def flash_mla_with_kvcache(
             num_heads_k == 1
         ), "Currently only MQA (h_kv == 1) is supported for sparse decoding"
         assert head_dim_v == 512, "Only head_size_v == 512 is supported"
-        assert num_heads_q in (64, 128), "Only h_q == 64 or 128 is supported"
+        assert num_heads_q in (64, 128) or (
+            num_heads_q in (4, 8, 32)
+            and head_dim_k == 512
+            and runtime.device.vendor_name == "metax"
+            and (num_heads_q == 32 or seq_q == 1)
+        ), "unsupported sparse MLA head count for this layout"
         assert head_dim_k in (
             512,
             576,
@@ -1076,6 +1100,7 @@ def flash_mla_with_kvcache(
             k_cache.shape[1],
             softmax_scale,
             is_fp8_kvcache,
+            packing_block_rows=packing_block_rows,
         )
     else:
         assert (
@@ -1143,6 +1168,7 @@ def _sparse_decode_dispatch(
     page_block_size,
     softmax_scale,
     is_fp8_kvcache,
+    packing_block_rows=8,
 ):
     """Launch sparse decode kernel."""
     BH = 64
@@ -1172,7 +1198,130 @@ def _sparse_decode_dispatch(
             )
             return
 
-        _sparse_decode_model1_kernel[grid](
+        model1_grid = lambda meta: (
+            batch_size * seq_q * triton.cdiv(num_heads_q, meta["BH"]),
+        )
+        kernel = _sparse_decode_model1_kernel
+        launch_options = {}
+        if (
+            runtime.device.vendor_name == "metax"
+            and num_heads_q in (4, 8, 32)
+            and seq_q == 1
+            and torch.cuda.get_device_name(q.device).replace(" ", "_") == "MetaX_C550"
+        ):
+            from flaggems_vllm.runtime.backend._metax.ops.sparse_mla_prefill import (
+                _sparse_mla_model1_prefill_kernel,
+            )
+
+            if (
+                num_heads_q in (4, 8)
+                and (32 if extra_indices is not None else 64) <= batch_size <= 128
+                and topk == 128
+                and (extra_indices is None or extra_indices.shape[-1] == 512)
+                and topk_length is None
+                and extra_topk_length is None
+                and attn_sink is not None
+                and q.stride(2) == 512
+                and q.stride(-1) == 1
+                and kv.dtype == torch.uint8
+                and (extra_kv is None or extra_kv.dtype == torch.uint8)
+                and out.is_contiguous()
+            ):
+                from flaggems_vllm.runtime.backend._metax.ops.sparse_mla_native import (
+                    native_packed_attention,
+                )
+
+                native_packed_attention(
+                    q,
+                    kv,
+                    indices,
+                    extra_kv,
+                    extra_indices,
+                    attn_sink,
+                    softmax_scale,
+                    out,
+                    lse,
+                    block_rows=packing_block_rows,
+                )
+                return
+
+            if (
+                (batch_size <= 48 or num_heads_q < 32)
+                and topk in (128, 192)
+                and (extra_indices is None or extra_indices.shape[-1] == 512)
+                and topk_length is None
+                and extra_topk_length is None
+                and attn_sink is not None
+                and q.stride(2) == 512
+                and q.stride(-1) == 1
+                and out.is_contiguous()
+            ):
+                from flaggems_vllm.runtime.backend._metax.ops.sparse_mla_decode import (
+                    split_decode,
+                )
+
+                split_decode(
+                    q,
+                    kv,
+                    indices,
+                    extra_kv,
+                    extra_indices,
+                    attn_sink,
+                    softmax_scale,
+                    out,
+                    lse,
+                )
+                return
+
+            if (
+                num_heads_q == 8
+                and 49 <= batch_size <= 128
+                and topk == 128
+                and extra_indices is not None
+                and extra_indices.shape[-1] == 512
+                and extra_kv is not None
+                and extra_kv.shape[1] in (32, 64)
+                and page_block_size == 64
+                and q.dtype == torch.bfloat16
+                and kv.dtype == extra_kv.dtype == torch.uint8
+                and q.stride(-1) == 1
+                and indices.stride(-1) == extra_indices.stride(-1) == 1
+                and attn_sink is not None
+                and attn_sink.is_contiguous()
+                and out.is_contiguous()
+                and all(
+                    bound is not None
+                    and bound.device == q.device
+                    and bound.dtype == torch.int32
+                    and bound.numel() == batch_size
+                    and bound.is_contiguous()
+                    for bound in (topk_length, extra_topk_length)
+                )
+            ):
+                from flaggems_vllm.runtime.backend._metax.ops.sparse_mla_mixed import (
+                    mixed_sparse_attention,
+                )
+
+                mixed_sparse_attention(
+                    q,
+                    kv,
+                    indices,
+                    extra_kv,
+                    extra_indices,
+                    topk_length,
+                    extra_topk_length,
+                    attn_sink,
+                    softmax_scale,
+                    out,
+                    lse,
+                )
+                return
+
+            kernel = _sparse_mla_model1_prefill_kernel
+            launch_options = dict(
+                BH=16 if num_heads_q < 32 else 32, BK=16, num_warps=4, num_stages=1
+            )
+        kernel[model1_grid](
             q,
             kv,
             indices,
@@ -1215,6 +1364,7 @@ def _sparse_decode_dispatch(
             topk_length is not None,
             extra_kv is not None,
             extra_topk_length is not None,
+            **launch_options,
         )
         return
 

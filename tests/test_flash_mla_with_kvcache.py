@@ -184,6 +184,7 @@ pytestmark = [
         (2, 128, 128, 100),
     ],
 )
+@pytest.mark.flash_mla_with_kvcache
 def test_sparse_decode_v32_fp8(batch, h_q, topk, num_pages):
     """V32 sparse decode uses 656-byte FP8 cache and no dynamic topk."""
     print("\n=== test_sparse_decode_v32_fp8 ===")

@@ -523,7 +523,8 @@ ops:
       - alpha: '5.3'
   - id: flash_mla_with_kvcache
     description: Dense and sparse Multi-head Latent Attention decoding with a paged
-      KV cache.
+      KV cache. C550 MODEL1 supports 4/8/32 query heads; selected small-head
+      decode shapes use native BF16 attention with GPU packing and FP32 sink.
     for:
       - vllm.v1.attention.ops.flashmla.flash_mla_with_kvcache
     labels:
