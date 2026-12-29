@@ -89,7 +89,8 @@ def test_strided_forward_reuses_size_bucket_with_distinct_masked_tails():
 
     width = 1025
     rows = (1025, 1027)
-    assert _metax_2d_size_key(31) == 31
+    assert _metax_2d_size_key(31) == 32
+    assert _metax_2d_size_key(24 * 1152) == _metax_2d_size_key(26 * 1152)
     assert _metax_2d_size_key(rows[0] * width) == _metax_2d_size_key(rows[1] * width)
     for count in rows:
         packed = torch.randn(
@@ -111,3 +112,42 @@ def test_strided_forward_reuses_size_bucket_with_distinct_masked_tails():
             result, expected.bfloat16(), atol=0.015625, rtol=0.01
         )
         assert storage[-32:].isnan().all()
+
+
+@pytest.mark.silu_and_mul_with_clamp_out
+@pytest.mark.parametrize("dtype", [torch.float16, torch.bfloat16, torch.float32])
+@pytest.mark.parametrize("cols", [1152, 2304])
+@pytest.mark.parametrize("warm_rows,rows", [(24, 26), (40, 48)])
+def test_capture_unseen_small_shape_in_warmed_bucket(cols, warm_rows, rows, dtype):
+    if flaggems_vllm.vendor_name != "metax":
+        pytest.skip("MetaX bucket policy")
+    warm = torch.randn((warm_rows, 2 * cols), device=flaggems_vllm.device, dtype=dtype)
+    flaggems_vllm.silu_and_mul_with_clamp(warm[:, :cols], warm[:, cols:], 10.0)
+    packed = torch.randn((rows, 2 * cols), device=flaggems_vllm.device, dtype=dtype) * 7
+    storage = torch.full(
+        (rows * cols + 64,), float("nan"), device=flaggems_vllm.device, dtype=dtype
+    )
+    output = storage[:-64].view(rows, cols)
+    graph = torch.cuda.CUDAGraph()
+    # Deliberately omit an eager call for `rows`: only its bucket is warm.
+    with torch.cuda.graph(graph):
+        flaggems_vllm.silu_and_mul_with_clamp_out(
+            packed[:, :cols], packed[:, cols:], output, 10.0
+        )
+    for factor in (-12.0, 0.0, 13.0):
+        packed.fill_(factor)
+        output.fill_(float("nan"))
+        graph.replay()
+        torch.cuda.synchronize()
+        x = packed[:, :cols].cpu().float()
+        y = packed[:, cols:].cpu().float()
+        expected = (torch.nn.functional.silu(x.clamp(max=10)) * y.clamp(-10, 10)).to(
+            dtype
+        )
+        atol, rtol = (
+            (0.015625, 0.01)
+            if dtype == torch.bfloat16
+            else ((0.001, 0.001) if dtype == torch.float16 else (1e-5, 1e-5))
+        )
+        torch.testing.assert_close(output.cpu(), expected, atol=atol, rtol=rtol)
+        assert storage[-64:].isnan().all()

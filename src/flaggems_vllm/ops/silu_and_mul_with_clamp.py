@@ -46,9 +46,10 @@ def _silu_clamp_tuning_key(value):
 
 
 def _metax_2d_size_key(n_elements):
-    # Large strided batches often differ by only a few rows. The kernel still
-    # uses the exact extent for its launch grid and tail mask.
-    if n_elements < 1 << 20:
+    # Dynamic verification and prefill batches can differ by just one row.
+    # Reuse launch selection within a size bucket, including small batches;
+    # the kernel retains the exact extent for its grid and tail mask.
+    if n_elements <= 0:
         return n_elements
     return triton.next_power_of_2(n_elements)
 
