@@ -83,6 +83,11 @@ FULL_BENCHMARK_TRIGGER_FILES = {
 # Some existing tests do not follow the source-stem naming convention, so keep
 # a small explicit map here to avoid missing those tests.
 EXPLICIT_SOURCE_TO_TESTS = {
+    "src/flaggems_vllm/runtime/backend/_metax/fused/silu_clamp_quant.py": [
+        "tests/test_w4a8_silu_clamp_quant.py",
+        "tests/test_fused_experts_w4a8.py",
+        "tests/test_fused_experts_w4a8_grouped.py",
+    ],
     "src/flaggems_vllm/ops/flash_mla.py": [
         "tests/test_flash_mla.py",
         "tests/test_flash_mla_with_kvcache_w8a8.py",
@@ -220,6 +225,9 @@ EXPLICIT_SOURCE_TO_TESTS = {
 
 # Same for benchmarks: keep explicit entries only for non-standard names that cannot be inferred from the source stem.
 EXPLICIT_SOURCE_TO_BENCHMARKS = {
+    "src/flaggems_vllm/runtime/backend/_metax/fused/silu_clamp_quant.py": [
+        "benchmark/test_w4a8_silu_clamp_quant.py",
+    ],
     "src/flaggems_vllm/ops/flash_mla.py": [
         "benchmark/test_flash_mla.py",
         "benchmark/test_flash_mla_with_kvcache_w8a8.py",
