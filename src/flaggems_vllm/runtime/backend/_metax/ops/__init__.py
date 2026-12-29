@@ -31,6 +31,10 @@ from flaggems_vllm.runtime.backend._metax.ops.hyperconnection import (
     qwen4_hc_inject_combine,
 )
 from flaggems_vllm.runtime.backend._metax.ops.int8_einsum import int8_einsum
+from flaggems_vllm.runtime.backend._metax.ops.moe_align_block_size import (
+    moe_align_block_size,
+    zero_invalid_expert_outputs,
+)
 from flaggems_vllm.runtime.backend._metax.ops.per_token_group_quant_fp8 import (
     SUPPORTED_FP8_DTYPE,
     per_token_group_quant_fp8,
@@ -57,6 +61,7 @@ __all__ = [
     "hc_combine",
     "inplace_fused_experts",
     "int8_einsum",
+    "moe_align_block_size",
     "outplace_fused_experts",
     "per_token_group_quant_fp8",
     "persistent_topk",
@@ -68,4 +73,5 @@ __all__ = [
     "scaled_int8_quant",
     "SUPPORTED_FP8_DTYPE",
     "w8a8_block_int8_bmm",
+    "zero_invalid_expert_outputs",
 ]
